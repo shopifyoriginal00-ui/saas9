@@ -1,0 +1,38 @@
+// scripts/generate-tenants.js
+import fs from 'fs';
+import { Pool } from 'pg';
+import slugify from 'slugify';
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+function friendlyName(text, idx) {
+  // take first sentence or first 6 words
+  const s = text.split(/[\.\n]/)[0].trim();
+  const words = s.split(/\s+/).slice(0,6).join(' ');
+  return words || `SaaS-${idx+1}`;
+}
+
+function makeSlug(name, idx) {
+  return slugify(name, { lower: true, strict: true, remove: /[*+~.()'"!:@]/g }).slice(0,28) + '-' + (idx+1);
+}
+
+async function run(filePath) {
+  const text = fs.readFileSync(filePath, 'utf8');
+  // split on blank lines to keep multi-line ideas together
+  const blocks = text.split(/\n{1,3}/).map(s=>s.trim()).filter(Boolean);
+  for (let i=0;i<blocks.length;i++){
+    const raw = blocks[i];
+    const name = friendlyName(raw, i);
+    const slug = makeSlug(name, i);
+    const tagline = raw.length > 200 ? raw.slice(0,200) + '...' : raw;
+    try {
+      await pool.query('INSERT INTO tenants (slug, name, tagline, config) VALUES ($1,$2,$3,$4) ON CONFLICT (slug) DO NOTHING', [slug, name, tagline, JSON.stringify({ theme: 'default' })]);
+      console.log('Inserted', slug, name);
+    } catch(e){ console.error('ERR', e.message); }
+  }
+  await pool.end();
+  console.log('Done seeding tenants');
+}
+
+const path = process.argv[2] || './100 saas.txt';
+run(path).catch(e=>console.error(e));

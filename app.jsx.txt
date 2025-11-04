@@ -1,0 +1,53 @@
+// app/admin/page.jsx
+import React from 'react';
+import { query } from '../../lib/db';
+import Layout from '../components/Layout';
+
+export default async function AdminPage() {
+  const ordersRes = await query('SELECT o.*, t.slug as tenant_slug, t.name as tenant_name FROM orders o LEFT JOIN tenants t ON o.tenant_id = t.id ORDER BY o.created_at DESC LIMIT 200');
+  const rows = ordersRes.rows;
+
+  const proofsRes = await query('SELECT p.*, o.tenant_id, o.status, o.id as orderid, t.slug FROM upi_proofs p JOIN orders o ON p.order_id=o.id JOIN tenants t ON o.tenant_id=t.id ORDER BY p.uploaded_at DESC LIMIT 200');
+  const proofs = proofsRes.rows;
+
+  return (
+    <Layout>
+      <h3>Admin Dashboard</h3>
+      <section>
+        <h4>Recent Orders</h4>
+        <table border="1" cellPadding="6">
+          <thead><tr><th>ID</th><th>Tenant</th><th>Provider</th><th>Amount</th><th>Status</th><th>Created</th></tr></thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.id}>
+                <td>{r.id}</td>
+                <td>{r.tenant_name} ({r.tenant_slug})</td>
+                <td>{r.provider}</td>
+                <td>{r.amount} {r.currency}</td>
+                <td>{r.status}</td>
+                <td>{new Date(r.created_at).toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section style={{marginTop:24}}>
+        <h4>UPI Proofs</h4>
+        {proofs.map(p=>(
+          <div key={p.id} style={{border:'1px solid #ddd', padding:12, marginBottom:8}}>
+            <div>Proof ID: {p.id} | OrderID: {p.orderid} | Tenant: {p.slug}</div>
+            <div style={{marginTop:6}}><img src={p.file_path} width="220" alt="proof"/></div>
+            <div style={{marginTop:6}}>
+              <form action="/api/admin/verify-proof" method="post" style={{display:'inline-block'}}>
+                <input type="hidden" name="proof_id" value={p.id}/>
+                <button type="submit" name="action" value="verify">Mark Verified</button>
+                <button type="submit" name="action" value="reject" style={{marginLeft:8}}>Reject</button>
+              </form>
+            </div>
+          </div>
+        ))}
+      </section>
+    </Layout>
+  );
+}

@@ -1,0 +1,22 @@
+{
+  "name": "saas-factory",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "seed": "node scripts/generate-tenants.js ./100\\ saas.txt",
+    "migrate": "psql $DATABASE_URL -f db/init.sql"
+  },
+  "dependencies": {
+    "next": "14.0.0",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "pg": "^8.11.0",
+    "formidable": "^2.1.2",
+    "node-fetch": "^3.4.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

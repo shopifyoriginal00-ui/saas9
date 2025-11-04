@@ -1,0 +1,66 @@
+// app/t/[slug]/page.jsx
+import React from 'react';
+import { query } from '../../../lib/db';
+import Layout from '../../components/Layout';
+
+export default async function TenantPage({ params }) {
+  const slug = params.slug;
+  const res = await query('SELECT * FROM tenants WHERE slug=$1', [slug]);
+  const tenant = res.rows[0] || { name: 'Unknown SaaS', tagline: 'Coming soon' };
+
+  return (
+    <Layout>
+      <h1>{tenant.name}</h1>
+      <p style={{color:'#444'}}>{tenant.tagline}</p>
+
+      <section style={{marginTop:20}}>
+        <h3>Buy Access — $9 (one-time)</h3>
+        <div id="paypal-button-container"></div>
+
+        <h4 style={{marginTop:30}}>OR — Pay via UPI (India)</h4>
+        <img src="/upi-qr.png" width="220" alt="UPI QR"/>
+        <p>UPI ID: <b>yourname@upi</b></p>
+
+        <form action="/api/upi/upload-proof" method="post" encType="multipart/form-data" style={{marginTop:10}}>
+          <input type="hidden" name="tenant_slug" value={slug}/>
+          <input type="file" name="proof" accept="image/*" required/>
+          <button type="submit" style={{display:'block', marginTop:8}}>Upload UPI Proof</button>
+        </form>
+      </section>
+
+      <script dangerouslySetInnerHTML={{__html: `
+        (function(){
+          const clientId = "${process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || ''}";
+          if(!clientId) return;
+          const s = document.createElement('script');
+          s.src = "https://www.paypal.com/sdk/js?client-id=" + clientId + "&currency=USD";
+          s.onload = function(){
+            paypal.Buttons({
+              createOrder: function(data, actions) {
+                return fetch('/api/paypal/create-order', {
+                  method: 'POST',
+                  headers: {'content-type':'application/json'},
+                  body: JSON.stringify({ amount: 9, tenant_slug: '${slug}' })
+                }).then(res=>res.json()).then(data=>data.id);
+              },
+              onApprove: function(data) {
+                return fetch('/api/paypal/capture', {
+                  method:'POST', headers:{'content-type':'application/json'},
+                  body: JSON.stringify({ orderID: data.orderID, tenant_slug: '${slug}' })
+                }).then(res=>res.json()).then(json=>{
+                  if(json.status && (json.status === 'COMPLETED' || json.status === 'COMPLETED')) {
+                    alert('Payment completed — thank you!');
+                    window.location.reload();
+                  } else {
+                    alert('Payment processed.');
+                  }
+                });
+              }
+            }).render('#paypal-button-container');
+          };
+          document.body.appendChild(s);
+        })();
+      `}} />
+    </Layout>
+  );
+}

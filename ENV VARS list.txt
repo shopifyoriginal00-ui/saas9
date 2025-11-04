@@ -1,0 +1,6 @@
+DATABASE_URL            (auto injected if using render db)
+NEXT_PUBLIC_PAYPAL_CLIENT_ID
+PAYPAL_CLIENT_ID
+PAYPAL_SECRET
+PAYPAL_MODE = sandbox  (or live when ready)
+NODE_ENV = production

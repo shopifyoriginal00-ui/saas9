@@ -1,0 +1,17 @@
+// app/components/Layout.jsx
+import React from 'react';
+
+export default function Layout({children}) {
+  return (
+    <div style={{fontFamily: 'Inter, system-ui, -apple-system', maxWidth: 900, margin: '24px auto', padding: 16}}>
+      <header style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20}}>
+        <h2 style={{margin:0}}>SaaS Factory</h2>
+        <nav>
+          <a href="/admin" style={{marginRight:12}}>Admin</a>
+        </nav>
+      </header>
+      <main>{children}</main>
+      <footer style={{marginTop:40, color:'#666'}}>Built with ❤️ — Multi-tenant demo</footer>
+    </div>
+  );
+}

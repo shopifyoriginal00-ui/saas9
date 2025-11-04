@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: saas-factory-web
+    env: node
+    plan: free
+    repo: <YOUR_GIT_REPO_URL>
+    branch: main
+    buildCommand: "npm ci && npm run build"
+    startCommand: "npm start"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: saas-factory-db
+
+databases:
+  - name: saas-factory-db
+    type: postgres
+    plan: starter
